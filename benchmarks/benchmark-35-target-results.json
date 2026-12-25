@@ -1,0 +1,208 @@
+{
+  "measuredAt": "2026-12-25T12:44:53.985Z",
+  "environment": {
+    "nodeVersion": "v24.19.0",
+    "postgresVersion": "PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35227, 64-bit",
+    "totalJobs": 10000,
+    "warmupRuns": 5,
+    "measuredRunsPerScenario": 30,
+    "referenceNow": "2026-12-01T00:00:00.000Z"
+  },
+  "summary": {
+    "baselineIndexCount": 8,
+    "optimizedIndexCount": 10,
+    "arithmeticMeanImprovementPct": 57.71,
+    "aggregateTotalTimeMs": {
+      "baseline": 1.5668,
+      "optimized": 0.5173,
+      "improvementPct": 66.98
+    },
+    "weightedWorkloadTimeMs": {
+      "weights": {
+        "keyword_search": 0.3,
+        "location_filter": 0.2,
+        "job_type_filter": 0.15,
+        "experience_filter": 0.1,
+        "salary_filter": 0.1,
+        "combined_filters": 0.15
+      },
+      "baseline": 0.325,
+      "optimized": 0.1183,
+      "improvementPct": 63.6
+    }
+  },
+  "comparisons": [
+    {
+      "id": "keyword_search",
+      "name": "Keyword Search (FTS)",
+      "weight": 0.3,
+      "baselineMeanMs": 0.5874,
+      "optimizedMeanMs": 0.2861,
+      "absDiffMs": 0.3013,
+      "improvementPct": 51.29,
+      "baselineMedianMs": 0.401,
+      "optimizedMedianMs": 0.2705,
+      "baselineP95Ms": 2.889,
+      "optimizedP95Ms": 0.414,
+      "actualRows": 10,
+      "baselinePlan": "Limit -> Sort -> Bitmap Heap Scan -> Bitmap Index Scan (recal_search_vector_gin_idx)",
+      "optimizedPlan": "Limit -> Sort -> Bitmap Heap Scan -> Bitmap Index Scan (jobs_open_search_vector_gin_idx)"
+    },
+    {
+      "id": "location_filter",
+      "name": "Location Filter",
+      "weight": 0.2,
+      "baselineMeanMs": 0.1786,
+      "optimizedMeanMs": 0.0386,
+      "absDiffMs": 0.14,
+      "improvementPct": 78.39,
+      "baselineMedianMs": 0.163,
+      "optimizedMedianMs": 0.036,
+      "baselineP95Ms": 0.298,
+      "optimizedP95Ms": 0.057,
+      "actualRows": 10,
+      "baselinePlan": "Limit -> Index Scan (recal_status_created_idx)",
+      "optimizedPlan": "Limit -> Index Scan (jobs_status_location_created_idx)"
+    },
+    {
+      "id": "job_type_filter",
+      "name": "Job-Type Filter",
+      "weight": 0.15,
+      "baselineMeanMs": 0.0738,
+      "optimizedMeanMs": 0.0337,
+      "absDiffMs": 0.0401,
+      "improvementPct": 54.34,
+      "baselineMedianMs": 0.0665,
+      "optimizedMedianMs": 0.031,
+      "baselineP95Ms": 0.136,
+      "optimizedP95Ms": 0.057,
+      "actualRows": 10,
+      "baselinePlan": "Limit -> Index Scan (recal_status_created_idx)",
+      "optimizedPlan": "Limit -> Index Scan (jobs_status_jobtype_created_idx)"
+    },
+    {
+      "id": "experience_filter",
+      "name": "Experience Filter",
+      "weight": 0.1,
+      "baselineMeanMs": 0.0899,
+      "optimizedMeanMs": 0.0428,
+      "absDiffMs": 0.0471,
+      "improvementPct": 52.39,
+      "baselineMedianMs": 0.0775,
+      "optimizedMedianMs": 0.035,
+      "baselineP95Ms": 0.144,
+      "optimizedP95Ms": 0.083,
+      "actualRows": 10,
+      "baselinePlan": "Limit -> Index Scan (recal_status_created_idx)",
+      "optimizedPlan": "Limit -> Index Scan (jobs_status_experience_created_idx)"
+    },
+    {
+      "id": "salary_filter",
+      "name": "Salary Range Filter",
+      "weight": 0.1,
+      "baselineMeanMs": 0.0522,
+      "optimizedMeanMs": 0.0403,
+      "absDiffMs": 0.0119,
+      "improvementPct": 22.8,
+      "baselineMedianMs": 0.044,
+      "optimizedMedianMs": 0.034,
+      "baselineP95Ms": 0.098,
+      "optimizedP95Ms": 0.079,
+      "actualRows": 10,
+      "baselinePlan": "Limit -> Index Scan (recal_status_created_idx)",
+      "optimizedPlan": "Limit -> Index Scan (jobs_status_created_idx)"
+    },
+    {
+      "id": "combined_filters",
+      "name": "Combined Filters + Sort + Pagination",
+      "weight": 0.15,
+      "baselineMeanMs": 0.5849,
+      "optimizedMeanMs": 0.0758,
+      "absDiffMs": 0.5091,
+      "improvementPct": 87.04,
+      "baselineMedianMs": 0.5375,
+      "optimizedMedianMs": 0.0665,
+      "baselineP95Ms": 0.755,
+      "optimizedP95Ms": 0.137,
+      "actualRows": 0,
+      "baselinePlan": "Limit -> Sort -> Bitmap Heap Scan -> Bitmap Index Scan (recal_status_location_idx)",
+      "optimizedPlan": "Limit -> Sort -> Index Scan (jobs_combined_filters_idx)"
+    }
+  ],
+  "baselineIndexes": [
+    {
+      "indexname": "jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX jobs_pkey ON recal_strong_baseline.jobs USING btree (id)"
+    },
+    {
+      "indexname": "recal_employer_created_idx",
+      "indexdef": "CREATE INDEX recal_employer_created_idx ON recal_strong_baseline.jobs USING btree (employer_id, created_at DESC)"
+    },
+    {
+      "indexname": "recal_search_vector_gin_idx",
+      "indexdef": "CREATE INDEX recal_search_vector_gin_idx ON recal_strong_baseline.jobs USING gin (to_tsvector('english'::regconfig, ((COALESCE(title, ''::text) || ' '::text) || COALESCE(description, ''::text))))"
+    },
+    {
+      "indexname": "recal_status_created_idx",
+      "indexdef": "CREATE INDEX recal_status_created_idx ON recal_strong_baseline.jobs USING btree (status, created_at DESC)"
+    },
+    {
+      "indexname": "recal_status_experience_idx",
+      "indexdef": "CREATE INDEX recal_status_experience_idx ON recal_strong_baseline.jobs USING btree (status, experience_level)"
+    },
+    {
+      "indexname": "recal_status_jobtype_idx",
+      "indexdef": "CREATE INDEX recal_status_jobtype_idx ON recal_strong_baseline.jobs USING btree (status, job_type)"
+    },
+    {
+      "indexname": "recal_status_location_idx",
+      "indexdef": "CREATE INDEX recal_status_location_idx ON recal_strong_baseline.jobs USING btree (status, location)"
+    },
+    {
+      "indexname": "recal_status_salary_idx",
+      "indexdef": "CREATE INDEX recal_status_salary_idx ON recal_strong_baseline.jobs USING btree (status, min_salary, max_salary)"
+    }
+  ],
+  "optimizedIndexes": [
+    {
+      "indexname": "jobs_combined_filters_idx",
+      "indexdef": "CREATE INDEX jobs_combined_filters_idx ON public.jobs USING btree (status, location, job_type, experience_level, min_salary, max_salary, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_employer_created_idx",
+      "indexdef": "CREATE INDEX jobs_employer_created_idx ON public.jobs USING btree (employer_id, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_open_search_vector_gin_idx",
+      "indexdef": "CREATE INDEX jobs_open_search_vector_gin_idx ON public.jobs USING gin (to_tsvector('english'::regconfig, ((COALESCE(title, ''::text) || ' '::text) || COALESCE(description, ''::text)))) WHERE (status = 'OPEN'::\"JobStatus\")"
+    },
+    {
+      "indexname": "jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX jobs_pkey ON public.jobs USING btree (id)"
+    },
+    {
+      "indexname": "jobs_status_created_idx",
+      "indexdef": "CREATE INDEX jobs_status_created_idx ON public.jobs USING btree (status, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_status_deadline_created_idx",
+      "indexdef": "CREATE INDEX jobs_status_deadline_created_idx ON public.jobs USING btree (status, application_deadline, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_status_experience_created_idx",
+      "indexdef": "CREATE INDEX jobs_status_experience_created_idx ON public.jobs USING btree (status, experience_level, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_status_jobtype_created_idx",
+      "indexdef": "CREATE INDEX jobs_status_jobtype_created_idx ON public.jobs USING btree (status, job_type, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_status_location_created_idx",
+      "indexdef": "CREATE INDEX jobs_status_location_created_idx ON public.jobs USING btree (status, location, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_status_salary_idx",
+      "indexdef": "CREATE INDEX jobs_status_salary_idx ON public.jobs USING btree (status, min_salary, max_salary)"
+    }
+  ]
+}
