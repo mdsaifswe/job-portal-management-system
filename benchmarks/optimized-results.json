@@ -1,0 +1,184 @@
+{
+  "phase": "optimized",
+  "measuredAt": "2026-12-25T10:14:34.379Z",
+  "environment": {
+    "nodeVersion": "v24.19.0",
+    "postgresVersion": "PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35227, 64-bit",
+    "totalJobs": 10000,
+    "indexCount": 10
+  },
+  "indexes": [
+    {
+      "indexname": "jobs_combined_filters_idx",
+      "indexdef": "CREATE INDEX jobs_combined_filters_idx ON public.jobs USING btree (status, location, job_type, experience_level, min_salary, max_salary, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_employer_created_idx",
+      "indexdef": "CREATE INDEX jobs_employer_created_idx ON public.jobs USING btree (employer_id, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_open_search_vector_gin_idx",
+      "indexdef": "CREATE INDEX jobs_open_search_vector_gin_idx ON public.jobs USING gin (to_tsvector('english'::regconfig, ((COALESCE(title, ''::text) || ' '::text) || COALESCE(description, ''::text)))) WHERE (status = 'OPEN'::\"JobStatus\")"
+    },
+    {
+      "indexname": "jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX jobs_pkey ON public.jobs USING btree (id)"
+    },
+    {
+      "indexname": "jobs_search_vector_gin_idx",
+      "indexdef": "CREATE INDEX jobs_search_vector_gin_idx ON public.jobs USING gin (to_tsvector('english'::regconfig, ((COALESCE(title, ''::text) || ' '::text) || COALESCE(description, ''::text))))"
+    },
+    {
+      "indexname": "jobs_status_deadline_created_idx",
+      "indexdef": "CREATE INDEX jobs_status_deadline_created_idx ON public.jobs USING btree (status, application_deadline, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_status_experience_created_idx",
+      "indexdef": "CREATE INDEX jobs_status_experience_created_idx ON public.jobs USING btree (status, experience_level, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_status_jobtype_created_idx",
+      "indexdef": "CREATE INDEX jobs_status_jobtype_created_idx ON public.jobs USING btree (status, job_type, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_status_location_created_idx",
+      "indexdef": "CREATE INDEX jobs_status_location_created_idx ON public.jobs USING btree (status, location, created_at DESC)"
+    },
+    {
+      "indexname": "jobs_status_salary_idx",
+      "indexdef": "CREATE INDEX jobs_status_salary_idx ON public.jobs USING btree (status, min_salary, max_salary)"
+    }
+  ],
+  "methodology": {
+    "warmupRuns": 5,
+    "measuredRunsPerScenario": 30,
+    "metricSource": "PostgreSQL EXPLAIN (ANALYZE, FORMAT JSON) Execution Time (ms)",
+    "referenceNow": "2026-12-01T00:00:00.000Z"
+  },
+  "scenarios": [
+    {
+      "id": "keyword_search",
+      "name": "Keyword Search (FTS)",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 0.1962,
+      "medianMs": 0.1785,
+      "p95Ms": 0.322,
+      "minMs": 0.156,
+      "maxMs": 0.351,
+      "plan": {
+        "planningTimeMs": 0.146,
+        "executionTimeMs": 0.189,
+        "actualRows": 10,
+        "nodePath": [
+          "Limit",
+          "Sort",
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan (jobs_open_search_vector_gin_idx)"
+        ]
+      }
+    },
+    {
+      "id": "location_filter",
+      "name": "Location Filter",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 0.031,
+      "medianMs": 0.029,
+      "p95Ms": 0.051,
+      "minMs": 0.025,
+      "maxMs": 0.051,
+      "plan": {
+        "planningTimeMs": 0.09,
+        "executionTimeMs": 0.026,
+        "actualRows": 10,
+        "nodePath": [
+          "Limit",
+          "Index Scan (jobs_status_location_created_idx)"
+        ]
+      }
+    },
+    {
+      "id": "job_type_filter",
+      "name": "Job-Type Filter",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 0.04,
+      "medianMs": 0.037,
+      "p95Ms": 0.062,
+      "minMs": 0.028,
+      "maxMs": 0.065,
+      "plan": {
+        "planningTimeMs": 0.138,
+        "executionTimeMs": 0.036,
+        "actualRows": 10,
+        "nodePath": [
+          "Limit",
+          "Index Scan (jobs_status_jobtype_created_idx)"
+        ]
+      }
+    },
+    {
+      "id": "experience_filter",
+      "name": "Experience Filter",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 0.0432,
+      "medianMs": 0.04,
+      "p95Ms": 0.063,
+      "minMs": 0.034,
+      "maxMs": 0.072,
+      "plan": {
+        "planningTimeMs": 0.177,
+        "executionTimeMs": 0.045,
+        "actualRows": 10,
+        "nodePath": [
+          "Limit",
+          "Index Scan (jobs_status_experience_created_idx)"
+        ]
+      }
+    },
+    {
+      "id": "salary_filter",
+      "name": "Salary Range Filter",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 2.6786,
+      "medianMs": 2.378,
+      "p95Ms": 3.877,
+      "minMs": 2.129,
+      "maxMs": 3.923,
+      "plan": {
+        "planningTimeMs": 0.172,
+        "executionTimeMs": 2.242,
+        "actualRows": 10,
+        "nodePath": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ]
+      }
+    },
+    {
+      "id": "combined_filters",
+      "name": "Combined Filters + Sort + Pagination",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 0.0378,
+      "medianMs": 0.035,
+      "p95Ms": 0.054,
+      "minMs": 0.033,
+      "maxMs": 0.057,
+      "plan": {
+        "planningTimeMs": 0.103,
+        "executionTimeMs": 0.034,
+        "actualRows": 0,
+        "nodePath": [
+          "Limit",
+          "Sort",
+          "Index Scan (jobs_combined_filters_idx)"
+        ]
+      }
+    }
+  ]
+}

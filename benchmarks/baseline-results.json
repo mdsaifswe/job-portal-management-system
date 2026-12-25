@@ -1,0 +1,150 @@
+{
+  "phase": "baseline",
+  "measuredAt": "2026-12-25T10:14:13.992Z",
+  "environment": {
+    "nodeVersion": "v24.19.0",
+    "postgresVersion": "PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35227, 64-bit",
+    "totalJobs": 10000,
+    "indexCount": 1
+  },
+  "indexes": [
+    {
+      "indexname": "jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX jobs_pkey ON public.jobs USING btree (id)"
+    }
+  ],
+  "methodology": {
+    "warmupRuns": 5,
+    "measuredRunsPerScenario": 30,
+    "metricSource": "PostgreSQL EXPLAIN (ANALYZE, FORMAT JSON) Execution Time (ms)",
+    "referenceNow": "2026-12-01T00:00:00.000Z"
+  },
+  "scenarios": [
+    {
+      "id": "keyword_search",
+      "name": "Keyword Search (FTS)",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 171.8509,
+      "medianMs": 167.0335,
+      "p95Ms": 201.347,
+      "minMs": 159.103,
+      "maxMs": 247.863,
+      "plan": {
+        "planningTimeMs": 0.115,
+        "executionTimeMs": 166.517,
+        "actualRows": 10,
+        "nodePath": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ]
+      }
+    },
+    {
+      "id": "location_filter",
+      "name": "Location Filter",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 1.5254,
+      "medianMs": 1.4395,
+      "p95Ms": 2.032,
+      "minMs": 1.282,
+      "maxMs": 2.198,
+      "plan": {
+        "planningTimeMs": 0.066,
+        "executionTimeMs": 1.282,
+        "actualRows": 10,
+        "nodePath": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ]
+      }
+    },
+    {
+      "id": "job_type_filter",
+      "name": "Job-Type Filter",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 1.6086,
+      "medianMs": 1.4825,
+      "p95Ms": 2.255,
+      "minMs": 1.427,
+      "maxMs": 3.019,
+      "plan": {
+        "planningTimeMs": 0.074,
+        "executionTimeMs": 2.047,
+        "actualRows": 10,
+        "nodePath": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ]
+      }
+    },
+    {
+      "id": "experience_filter",
+      "name": "Experience Filter",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 1.999,
+      "medianMs": 1.777,
+      "p95Ms": 2.755,
+      "minMs": 1.475,
+      "maxMs": 2.775,
+      "plan": {
+        "planningTimeMs": 0.065,
+        "executionTimeMs": 2.473,
+        "actualRows": 10,
+        "nodePath": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ]
+      }
+    },
+    {
+      "id": "salary_filter",
+      "name": "Salary Range Filter",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 2.5021,
+      "medianMs": 2.2105,
+      "p95Ms": 3.916,
+      "minMs": 2.117,
+      "maxMs": 3.929,
+      "plan": {
+        "planningTimeMs": 0.1,
+        "executionTimeMs": 2.199,
+        "actualRows": 10,
+        "nodePath": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ]
+      }
+    },
+    {
+      "id": "combined_filters",
+      "name": "Combined Filters + Sort + Pagination",
+      "executions": 30,
+      "warmupRuns": 5,
+      "meanMs": 2.1026,
+      "medianMs": 2.0055,
+      "p95Ms": 3.978,
+      "minMs": 1.294,
+      "maxMs": 5.347,
+      "plan": {
+        "planningTimeMs": 0.178,
+        "executionTimeMs": 2.996,
+        "actualRows": 0,
+        "nodePath": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  JOB_SEEKER
+  EMPLOYER
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+  REMOTE
+}
+
+enum ExperienceLevel {
+  ENTRY
+  MID
+  SENIOR
+  LEAD
+}
+
+enum JobStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  UNDER_REVIEW
+  SHORTLISTED
+  INTERVIEW
+  REJECTED
+  ACCEPTED
+  WITHDRAWN
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  fullName     String   @map("full_name")
+  role         Role
+  companyName  String?  @map("company_name")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  jobs          Job[]
+  applications  Application[]
+  statusChanges ApplicationStatusHistory[] @relation("StatusChangedBy")
+
+  @@map("users")
+}
+
+model Job {
+  id                  String          @id @default(uuid()) @db.Uuid
+  employerId          String          @map("employer_id") @db.Uuid
+  title               String
+  description         String
+  location            String
+  jobType             JobType         @map("job_type")
+  experienceLevel     ExperienceLevel @map("experience_level")
+  minSalary           Int             @map("min_salary")
+  maxSalary           Int             @map("max_salary")
+  status              JobStatus       @default(OPEN)
+  applicationDeadline DateTime?       @map("application_deadline")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  employer     User          @relation(fields: [employerId], references: [id], onDelete: Restrict)
+  applications Application[]
+
+  // Performance indexes matching real query patterns (added in migration 20261225000100)
+  // Note: A GIN full-text search index on (title, description) is defined in raw SQL migration.
+  @@index([employerId, createdAt(sort: Desc)], map: "jobs_employer_created_idx")
+  @@index([status, applicationDeadline, createdAt(sort: Desc)], map: "jobs_status_deadline_created_idx")
+  @@index([status, location, createdAt(sort: Desc)], map: "jobs_status_location_created_idx")
+  @@index([status, jobType, createdAt(sort: Desc)], map: "jobs_status_jobtype_created_idx")
+  @@index([status, experienceLevel, createdAt(sort: Desc)], map: "jobs_status_experience_created_idx")
+  @@index([status, minSalary, maxSalary], map: "jobs_status_salary_idx")
+  @@index([status, location, jobType, experienceLevel, minSalary, maxSalary, createdAt(sort: Desc)], map: "jobs_combined_filters_idx")
+  @@map("jobs")
+}
+
+model Application {
+  id          String            @id @default(uuid()) @db.Uuid
+  jobId       String            @map("job_id") @db.Uuid
+  applicantId String            @map("applicant_id") @db.Uuid
+  coverLetter String?           @map("cover_letter")
+  status      ApplicationStatus @default(APPLIED)
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+
+  job           Job                        @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  applicant     User                       @relation(fields: [applicantId], references: [id], onDelete: Restrict)
+  statusHistory ApplicationStatusHistory[]
+
+  // Database-level duplicate application prevention (preserved even when WITHDRAWN)
+  @@unique([jobId, applicantId], map: "applications_job_applicant_unique")
+  @@index([applicantId, createdAt(sort: Desc)], map: "applications_applicant_created_idx")
+  @@index([jobId, status, createdAt(sort: Desc)], map: "applications_job_status_created_idx")
+  @@map("applications")
+}
+
+model ApplicationStatusHistory {
+  id            String             @id @default(uuid()) @db.Uuid
+  applicationId String             @map("application_id") @db.Uuid
+  changedById   String             @map("changed_by_id") @db.Uuid
+  fromStatus    ApplicationStatus? @map("from_status")
+  toStatus      ApplicationStatus  @map("to_status")
+  note          String?
+  createdAt     DateTime           @default(now()) @map("created_at")
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  changedBy   User        @relation("StatusChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt(sort: Desc)], map: "app_status_history_app_created_idx")
+  @@map("application_status_history")
+}
