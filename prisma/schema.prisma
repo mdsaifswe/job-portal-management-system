@@ -81,6 +81,7 @@ model Job {
   // Performance indexes matching real query patterns (added in migration 20261225000100)
   // Note: A GIN full-text search index on (title, description) is defined in raw SQL migration.
   @@index([employerId, createdAt(sort: Desc)], map: "jobs_employer_created_idx")
+  @@index([status, createdAt(sort: Desc)], map: "jobs_status_created_idx")
   @@index([status, applicationDeadline, createdAt(sort: Desc)], map: "jobs_status_deadline_created_idx")
   @@index([status, location, createdAt(sort: Desc)], map: "jobs_status_location_created_idx")
   @@index([status, jobType, createdAt(sort: Desc)], map: "jobs_status_jobtype_created_idx")

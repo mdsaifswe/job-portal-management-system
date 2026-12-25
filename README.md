@@ -262,8 +262,26 @@ Results are saved to:
 | Salary Range Filter | 2.5021 | 2.6786 | -7.05% (Seq Scan chosen by planner) |
 | Combined Filters + Sort + Pagination | 2.1026 | 0.0378 | **98.20%** |
 
-- **Overall improvement (arithmetic mean of scenario-level improvements):** **80.73%** (target `>= 35%` **ACHIEVED**)
+- **Overall improvement (arithmetic mean of scenario-level improvements):** **80.73%** (target `>= 35%` **ACHIEVED** vs. unindexed baseline)
 - **Test suite:** `3/3` suites passed, `21/21` integration tests passed (`4.408s`).
+
+### Fair-Baseline Benchmark Audit (10,000 Jobs, 10 vs. 10 Indexes)
+
+After auditing the original unindexed baseline, a follow-up benchmark (`scripts/benchmark-experiment.js`) compared the tuned production indexes (including `(status, created_at DESC)` and removing the redundant non-partial GIN index) against a **fair baseline** of 8 single-column B-tree indexes + 1 non-partial GIN FTS index (same 10,000 rows, 5 warm-up + 30 measured `EXPLAIN (ANALYZE, FORMAT JSON)` runs/scenario):
+
+| Scenario | Weight | Fair Baseline Mean (ms) | Tuned Mean (ms) | Improvement (%) |
+|---|---:|---:|---:|---:|
+| Keyword Search (FTS) | 30% | 0.3759 | 0.1902 | **49.40%** |
+| Location Filter | 20% | 0.1647 | 0.0371 | **77.47%** |
+| Job-Type Filter | 15% | 0.1154 | 0.0300 | **74.00%** |
+| Experience Filter | 10% | 0.1022 | 0.0435 | **57.44%** |
+| Salary Range Filter | 10% | 0.0692 | 0.0292 | **57.80%** |
+| Combined Filters + Sort + Pagination | 15% | 0.2875 | 0.0724 | **74.82%** |
+
+- **Arithmetic mean of scenario-level improvements:** **65.16%**
+- **Aggregate total execution time improvement:** `1.1149 ms → 0.4024 ms` (**63.91%**)
+- **Weighted workload improvement:** `0.2233 ms → 0.0871 ms` (**60.99%**)
+- Artifacts: `benchmarks/experiment-status-created-results.json`, `benchmarks/experiment-status-created-report.md` (plus `benchmarks/fair-benchmark-results.json` documenting the pre-fix regression).
 
 ### Key Design Decisions
 - **Why preserve withdrawn applications?** Deleting a withdrawn row would erase audit history and allow re-application spam. Retaining the row with `status = 'WITHDRAWN'` leverages the `UNIQUE (job_id, applicant_id)` constraint cleanly.

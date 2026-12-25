@@ -1,0 +1,132 @@
+{
+  "measuredAt": "2026-12-25T12:33:54.044Z",
+  "environment": {
+    "nodeVersion": "v24.19.0",
+    "postgresVersion": "PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35227, 64-bit",
+    "totalJobs": 10000,
+    "warmupRuns": 5,
+    "measuredRunsPerScenario": 30,
+    "referenceNow": "2026-12-01T00:00:00.000Z"
+  },
+  "summary": {
+    "baselineIndexCount": 10,
+    "optimizedIndexCount": 10,
+    "arithmeticMeanImprovementPct": 65.16,
+    "aggregateTotalTimeMs": {
+      "baseline": 1.1149,
+      "optimized": 0.4024,
+      "improvementPct": 63.91
+    },
+    "weightedWorkloadTimeMs": {
+      "weights": {
+        "keyword_search": 0.3,
+        "location_filter": 0.2,
+        "job_type_filter": 0.15,
+        "experience_filter": 0.1,
+        "salary_filter": 0.1,
+        "combined_filters": 0.15
+      },
+      "baseline": 0.2233,
+      "optimized": 0.0871,
+      "improvementPct": 60.99
+    }
+  },
+  "comparisons": [
+    {
+      "id": "keyword_search",
+      "name": "Keyword Search (FTS)",
+      "weight": 0.3,
+      "baselineMeanMs": 0.3759,
+      "optimizedMeanMs": 0.1902,
+      "absDiffMs": 0.1857,
+      "improvementPct": 49.4,
+      "baselineMedianMs": 0.2565,
+      "optimizedMedianMs": 0.164,
+      "baselineP95Ms": 0.602,
+      "optimizedP95Ms": 0.324,
+      "actualRows": 10,
+      "baselinePlan": "Limit -> Sort -> Bitmap Heap Scan -> Bitmap Index Scan (exp_base_search_vector_gin_idx)",
+      "optimizedPlan": "Limit -> Sort -> Bitmap Heap Scan -> Bitmap Index Scan (exp_opt_open_search_vector_gin_idx)"
+    },
+    {
+      "id": "location_filter",
+      "name": "Location Filter",
+      "weight": 0.2,
+      "baselineMeanMs": 0.1647,
+      "optimizedMeanMs": 0.0371,
+      "absDiffMs": 0.1276,
+      "improvementPct": 77.47,
+      "baselineMedianMs": 0.1515,
+      "optimizedMedianMs": 0.0335,
+      "baselineP95Ms": 0.299,
+      "optimizedP95Ms": 0.076,
+      "actualRows": 10,
+      "baselinePlan": "Limit -> Index Scan (exp_base_created_at_idx)",
+      "optimizedPlan": "Limit -> Index Scan (exp_opt_status_location_created_idx)"
+    },
+    {
+      "id": "job_type_filter",
+      "name": "Job-Type Filter",
+      "weight": 0.15,
+      "baselineMeanMs": 0.1154,
+      "optimizedMeanMs": 0.03,
+      "absDiffMs": 0.0854,
+      "improvementPct": 74,
+      "baselineMedianMs": 0.101,
+      "optimizedMedianMs": 0.0255,
+      "baselineP95Ms": 0.164,
+      "optimizedP95Ms": 0.055,
+      "actualRows": 10,
+      "baselinePlan": "Limit -> Index Scan (exp_base_created_at_idx)",
+      "optimizedPlan": "Limit -> Index Scan (exp_opt_status_jobtype_created_idx)"
+    },
+    {
+      "id": "experience_filter",
+      "name": "Experience Filter",
+      "weight": 0.1,
+      "baselineMeanMs": 0.1022,
+      "optimizedMeanMs": 0.0435,
+      "absDiffMs": 0.0587,
+      "improvementPct": 57.44,
+      "baselineMedianMs": 0.0985,
+      "optimizedMedianMs": 0.023,
+      "baselineP95Ms": 0.145,
+      "optimizedP95Ms": 0.086,
+      "actualRows": 10,
+      "baselinePlan": "Limit -> Index Scan (exp_base_created_at_idx)",
+      "optimizedPlan": "Limit -> Index Scan (exp_opt_status_experience_created_idx)"
+    },
+    {
+      "id": "salary_filter",
+      "name": "Salary Range Filter",
+      "weight": 0.1,
+      "baselineMeanMs": 0.0692,
+      "optimizedMeanMs": 0.0292,
+      "absDiffMs": 0.04,
+      "improvementPct": 57.8,
+      "baselineMedianMs": 0.057,
+      "optimizedMedianMs": 0.026,
+      "baselineP95Ms": 0.099,
+      "optimizedP95Ms": 0.041,
+      "actualRows": 10,
+      "baselinePlan": "Limit -> Index Scan (exp_base_created_at_idx)",
+      "optimizedPlan": "Limit -> Index Scan (exp_opt_status_created_idx)"
+    },
+    {
+      "id": "combined_filters",
+      "name": "Combined Filters + Sort + Pagination",
+      "weight": 0.15,
+      "baselineMeanMs": 0.2875,
+      "optimizedMeanMs": 0.0724,
+      "absDiffMs": 0.2151,
+      "improvementPct": 74.82,
+      "baselineMedianMs": 0.2605,
+      "optimizedMedianMs": 0.038,
+      "baselineP95Ms": 0.347,
+      "optimizedP95Ms": 0.105,
+      "actualRows": 0,
+      "baselinePlan": "Limit -> Sort -> Bitmap Heap Scan -> BitmapAnd -> Bitmap Index Scan (exp_base_location_idx) -> Bitmap Index Scan (exp_base_job_type_idx) -> Bitmap Index Scan (exp_base_experience_level_idx)",
+      "optimizedPlan": "Limit -> Sort -> Index Scan (exp_opt_combined_filters_idx)"
+    }
+  ]
+}
